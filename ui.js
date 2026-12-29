@@ -71,14 +71,19 @@
     dim();
   }
 
-  /* Position d'une section dans la page, sans tenir compte de l'empilement */
+  /* Position d'une section dans la page, sans tenir compte de l'empilement :
+     un repère invisible est posé juste avant chaque section */
+  const marks = new Map();
+  secs.forEach(sec => {
+    const m = document.createElement('i');
+    m.className = 'mark';
+    m.setAttribute('aria-hidden', 'true');
+    sec.before(m);
+    marks.set(sec, m);
+  });
   const naturalTop = el => {
-    const i = secs.indexOf(el);
-    if (i >= 0 && document.documentElement.classList.contains('stacked')) {
-      let y = main.offsetTop;
-      for (let k = 0; k < i; k++) y += secs[k].offsetHeight - (k > 0 ? 28 : 0);
-      return y - (i > 0 ? 28 : 0);
-    }
+    const m = marks.get(el);
+    if (m) return m.getBoundingClientRect().top + scrollY - (el === secs[0] ? 0 : 28);
     return el.getBoundingClientRect().top + scrollY;
   };
   const go = (el, smooth) => {
