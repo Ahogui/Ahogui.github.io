@@ -5,8 +5,7 @@ const stage = document.getElementById('stage');
 const hero = document.getElementById('hero');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const conn = navigator.connection || {};
-const force = /[?&]force3d\b/.test(location.search);
-const lowPower = !force && (conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '') || (navigator.hardwareConcurrency || 8) <= 4);
+const lowPower = (conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '') || (navigator.hardwareConcurrency || 8) <= 4);
 
 function webgl() {
   try {
@@ -15,13 +14,24 @@ function webgl() {
   } catch (e) { return false; }
 }
 
-if (stage && !lowPower && webgl()) start();
+if (stage && !lowPower && webgl()) {
+  try { start(); } catch (e) { fallback(); }
+}
+
+/* En cas d'erreur, on revient au schéma simple */
+function fallback() {
+  document.documentElement.classList.remove('voyage');
+  stage.classList.remove('loading3d', 'is3d');
+  stage.querySelectorAll('canvas, .lbl').forEach(n => n.remove());
+  const intro = hero.querySelector('.wrap > div');
+  if (intro) intro.removeAttribute('style');
+  hero.querySelectorAll('.voyage-veil').forEach(n => n.remove());
+}
 
 function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   /* Voyage : la scène occupe l'écran et la caméra la traverse au défilement */
   const voyage = !reduce;
-  if (voyage) document.documentElement.classList.add('voyage');
   const intro = hero.querySelector('.wrap > div');
   const veil = document.createElement('div');
   veil.className = 'voyage-veil';
@@ -253,8 +263,13 @@ function start() {
     }
   }
 
+  let broken = false;
   function frame() {
+    if (broken) return;
     requestAnimationFrame(frame);
+    try { step(); } catch (e) { broken = true; fallback(); }
+  }
+  function step() {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!visible) return;
     const t = clock.elapsedTime;
@@ -300,7 +315,11 @@ function start() {
       p.m.scale.setScalar(1 + p.glow * 0.45);
     }
     renderer.render(scene, camera);
-    if (!shown) { shown = true; requestAnimationFrame(() => stage.classList.add('is3d')); }
+    if (!shown) {
+      shown = true;
+      if (voyage) document.documentElement.classList.add('voyage');
+      requestAnimationFrame(() => { stage.classList.add('is3d'); onScroll(); });
+    }
     root.updateMatrixWorld();
     place();
   }
