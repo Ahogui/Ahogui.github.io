@@ -147,6 +147,7 @@ footer{background:var(--dark);color:#8a93a3;font-size:14px;padding:24px 0 40px;b
 @media(max-width:600px){
   header .brand{display:none}
   .scroll{margin-left:0}
+  .scroll a{padding:10px 8px;font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
