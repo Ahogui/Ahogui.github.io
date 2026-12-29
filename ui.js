@@ -116,6 +116,13 @@
       curtain.classList.add('cover');
       setTimeout(() => {
         go(el, false);
+        if (/[?&]debug\b/.test(location.search)) {
+          const d = document.getElementById('dbg') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'dbg' }));
+          d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:6px;margin:0';
+          setTimeout(() => {
+            d.textContent = 'want ' + Math.round(naturalTop(el) - 60) + ' got ' + Math.round(scrollY) + ' secTop ' + Math.round(el.getBoundingClientRect().top) + ' stickyTop ' + el.style.top + ' H ' + innerHeight + ' h ' + el.offsetHeight + ' mark ' + Math.round(marks.get(el).getBoundingClientRect().top);
+          }, 100);
+        }
         if (el) { const f = el.querySelector('h2'); if (f) f.setAttribute('tabindex', '-1'), f.focus({ preventScroll: true }); }
         setTimeout(() => {
           curtain.classList.add('leave');
