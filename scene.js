@@ -5,8 +5,7 @@ const stage = document.getElementById('stage');
 const hero = document.getElementById('hero');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const conn = navigator.connection || {};
-const force = /[?&]force3d\b/.test(location.search);
-const lowPower = !force && (conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '') || (navigator.hardwareConcurrency || 8) <= 4);
+const lowPower = conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || '') || (navigator.hardwareConcurrency || 8) <= 4;
 
 function webgl() {
   try {
@@ -19,15 +18,8 @@ if (stage && !lowPower && webgl()) start();
 
 function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  /* Voyage : la scène occupe l'écran et la caméra la traverse au défilement */
-  const voyage = !reduce;
-  if (voyage) document.documentElement.classList.add('voyage');
-  const intro = hero.querySelector('.wrap > div');
-  const veil = document.createElement('div');
-  veil.className = 'voyage-veil';
-  veil.setAttribute('aria-hidden', 'true');
-  hero.querySelector('.wrap').append(veil);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const small = matchMedia('(max-width: 760px)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   stage.prepend(renderer.domElement);
@@ -142,14 +134,14 @@ function start() {
   }
 
   /* Taille */
-  let w = 0, h = 0, narrow = false;
+  let w = 0, h = 0;
   function size() {
     w = stage.clientWidth; h = stage.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    narrow = w < 760;
-    camera.fov = narrow ? 36 : 30;
+    const narrow = w < 460;
+    camera.fov = narrow ? 34 : 30;
     camera.position.set(0, 2.1, narrow ? 15 : 13.2);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
@@ -214,8 +206,7 @@ function start() {
   let scrollP = 0;
   function onScroll() {
     const r = hero.getBoundingClientRect();
-    const track = voyage ? hero.offsetHeight - innerHeight : r.height * 0.7;
-    scrollP = Math.min(1, Math.max(0, -r.top / Math.max(1, track)));
+    scrollP = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height * 0.7)));
   }
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -225,10 +216,8 @@ function start() {
 
   const clock = new THREE.Clock();
   const v = new THREE.Vector3(), camPos = new THREE.Vector3();
-  let gap = 0.5, tilt = 0.32, shown = false, jp = 0, layerVis = 1, projVis = 1;
-  const damp = THREE.MathUtils.damp, lerp = THREE.MathUtils.lerp;
-  const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-  let lastIntro = -1, lastVeil = -1;
+  let gap = 0.5, tilt = 0.32, shown = false;
+  const damp = THREE.MathUtils.damp;
 
   function place() {
     camera.getWorldPosition(camPos);
@@ -239,8 +228,7 @@ function start() {
       v.project(camera);
       p.el.style.left = ((v.x + 1) / 2 * w) + 'px';
       p.el.style.top = ((1 - v.y) / 2 * h + 14) + 'px';
-      p.el.style.opacity = (v.z > 1 ? 0 : behind ? 0.3 : 1) * projVis;
-      p.el.style.visibility = projVis < 0.02 || v.z > 1 ? 'hidden' : '';
+      p.el.style.opacity = behind ? 0.3 : 1;
     }
     for (const l of layers) {
       v.set(1.75, l.m.position.y, 0);
@@ -248,8 +236,6 @@ function start() {
       v.project(camera);
       l.el.style.left = ((v.x + 1) / 2 * w) + 'px';
       l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
-      l.el.style.opacity = layerVis;
-      l.el.style.visibility = layerVis < 0.02 ? 'hidden' : '';
     }
   }
 
@@ -260,40 +246,16 @@ function start() {
     const t = clock.elapsedTime;
     if (!reduce && !drag) spinTarget += dt * 0.18;
     spin = damp(spin, spinTarget, 6, dt);
-    jp = voyage ? damp(jp, scrollP, 7, dt) : 0;
-    const a = sm(0, 0.3, jp), b = sm(0.3, 0.75, jp), c = sm(0.72, 1, jp);
-    gap = damp(gap, voyage ? 0.5 + sm(0, 0.4, jp) * 1.2 : 0.5, 5, dt);
-    tilt = damp(tilt, 0.32 * (1 - a), 5, dt);
+    const p = reduce ? 0 : scrollP;
+    gap = damp(gap, 0.5 + p * 0.75, 5, dt);
+    tilt = damp(tilt, 0.32 + p * 0.25, 5, dt);
     layers.forEach(l => { l.m.position.y = (l.i - 1) * gap; });
     stack.rotation.y = spin;
     orbit.rotation.y = -spin * 0.6 + (reduce ? 0 : t * 0.05);
     root.rotation.x = tilt * 0.35;
-    root.position.y = reduce ? 0 : Math.sin(t * 1.1) * 0.08 * (1 - a);
-    rig.rotation.y = damp(rig.rotation.y, pointer.x * 0.35 * (1 - a), 4, dt);
-    rig.rotation.x = damp(rig.rotation.x, -pointer.y * 0.2 * (1 - a), 4, dt);
-    if (voyage) {
-      /* trajet : recul -> plongée entre les couches Web et Mobile -> sortie vers les projets */
-      const yMid = gap / 2;
-      const d0 = narrow ? 19 : 13.2;
-      const z = lerp(lerp(d0, 9, a), 1.2, b) - c * 7;
-      camera.position.set(0, lerp(lerp(2.1, 1.5, a), yMid, b), z);
-      look.set(0, lerp(0.1, yMid, b), lerp(0, -5, b) - c * 7);
-      camera.lookAt(look);
-      const o = 1 - a;
-      camera.setViewOffset(w, h, narrow ? 0 : -0.22 * w * o, narrow ? -0.26 * h * o : 0, w, h);
-      camera.updateProjectionMatrix();
-      layerVis = 1 - sm(0.06, 0.22, jp);
-      projVis = 1 - sm(0.4, 0.58, jp);
-      const io = 1 - sm(0.04, 0.28, jp);
-      if (Math.abs(io - lastIntro) > 0.002) {
-        lastIntro = io;
-        intro.style.opacity = io;
-        intro.style.transform = 'translateY(' + (-a * (narrow ? 45 : 8)) + 'vh)';
-        intro.style.pointerEvents = io < 0.2 ? 'none' : '';
-      }
-      const vv = sm(0.86, 1, jp);
-      if (Math.abs(vv - lastVeil) > 0.002) { lastVeil = vv; veil.style.opacity = vv; }
-    }
+    root.position.y = reduce ? 0 : Math.sin(t * 1.1) * 0.08;
+    rig.rotation.y = damp(rig.rotation.y, pointer.x * 0.35, 4, dt);
+    rig.rotation.x = damp(rig.rotation.x, -pointer.y * 0.2, 4, dt);
     for (const p of projects) {
       p.glow = damp(p.glow, p === hovered ? 1 : 0, 10, dt);
       p.m.material.emissive.setRGB(0.75 * p.glow, 0.07 * p.glow, 0.12 * p.glow);
