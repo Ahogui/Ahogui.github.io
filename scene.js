@@ -18,11 +18,12 @@ if (stage && !lowPower && webgl()) start();
 
 function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const small = matchMedia('(max-width: 760px)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   stage.prepend(renderer.domElement);
-  stage.classList.add('is3d');
+  stage.classList.add('loading3d');
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -56,8 +57,10 @@ function start() {
   scene.add(shadow);
 
   /* La pile : trois plaques arrondies (API, Web, Mobile) */
+  const rig = new THREE.Group();
+  scene.add(rig);
   const root = new THREE.Group();
-  scene.add(root);
+  rig.add(root);
   const stack = new THREE.Group();
   root.add(stack);
 
@@ -99,16 +102,26 @@ function start() {
   orbit.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts),
     new THREE.LineBasicMaterial({ color: 0x8cc4ff, transparent: true, opacity: 0.28 })));
   const pearl = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const sphere = new THREE.SphereGeometry(0.16, 28, 18);
+  /* zone de clic plus large que la perle, invisible */
+  const hitGeo = new THREE.SphereGeometry(0.5, 12, 8);
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const projects = [
-    ['Parkinou', 'stationnement'], ['Wadjoo', 'livraison de colis'], ['Plan and Play', '5 applis reliées'],
-    ['VOSTIQ', 'publication programmée'], ['Bot Telegram', 'assistant IA'], ['Pont-bascule', 'gestion de carrière']
-  ].map(([name, sub], i) => {
+    ['Parkinou', 'stationnement', 'p-parkinou'], ['Wadjoo', 'livraison de colis', 'p-wadjoo'], ['Plan and Play', '5 applis reliées', 'p-planplay'],
+    ['VOSTIQ', 'publication programmée', 'p-vostiq'], ['Bot Telegram', 'assistant IA', 'p-telegram'], ['Pont-bascule', 'gestion de carrière', 'p-pont']
+  ].map(([name, sub, id], i) => {
     const a = i / 6 * Math.PI * 2;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 28, 18), pearl);
+    const m = new THREE.Mesh(sphere, pearl.clone());
     m.position.set(Math.cos(a) * R, (i % 2 ? 0.35 : -0.35), Math.sin(a) * R);
+    m.userData.id = id;
     orbit.add(m);
-    return { m, el: label('lbl', name, sub) };
+    const hit = new THREE.Mesh(hitGeo, hitMat);
+    m.add(hit);
+    const el = label('lbl', name, sub);
+    el.dataset.id = id;
+    return { m, hit, el, glow: 0 };
   });
+  const hits = projects.map(p => p.hit);
 
   function label(cls, name, sub) {
     const el = document.createElement('div');
@@ -137,8 +150,8 @@ function start() {
   size();
 
   /* Glisser pour tourner */
-  let drag = false, lastX = 0, spinTarget = 0, spin = 0;
-  stage.addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; });
+  let drag = false, lastX = 0, spinTarget = 0, spin = 0, downX = 0, downY = 0;
+  stage.addEventListener('pointerdown', e => { drag = true; lastX = downX = e.clientX; downY = e.clientY; });
   addEventListener('pointerup', () => { drag = false; });
   addEventListener('pointercancel', () => { drag = false; });
   stage.addEventListener('pointermove', e => {
@@ -146,6 +159,48 @@ function start() {
     spinTarget += (e.clientX - lastX) * 0.01;
     lastX = e.clientX;
   });
+
+  /* Survol et clic sur les projets */
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let hovered = null;
+  function pick(e) {
+    const r = stage.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const lbl = e.target.closest && e.target.closest('.lbl[data-id]');
+    if (lbl) return projects.find(p => p.el === lbl);
+    const hit = ray.intersectObjects(hits, false)[0];
+    return hit ? projects.find(p => p.hit === hit.object) : null;
+  }
+  function setHover(p) {
+    if (p === hovered) return;
+    if (hovered) hovered.el.classList.remove('on');
+    hovered = p;
+    if (p) p.el.classList.add('on');
+    stage.style.cursor = p ? 'pointer' : '';
+  }
+  stage.addEventListener('pointermove', e => { if (!drag && e.pointerType === 'mouse') setHover(pick(e)); });
+  stage.addEventListener('pointerleave', () => setHover(null));
+  stage.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+    const p = pick(e);
+    if (!p) return;
+    const card = document.getElementById(p.m.userData.id);
+    if (!card) return;
+    if (e.pointerType !== 'mouse') { setHover(p); setTimeout(() => setHover(null), 600); }
+    card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    clearTimeout(card._fl); card._fl = setTimeout(() => card.classList.remove('flash'), 2600);
+  });
+
+  /* Parallaxe : la scène suit doucement la souris */
+  const pointer = { x: 0, y: 0 };
+  const fine = matchMedia('(pointer: fine)').matches;
+  if (fine && !reduce) addEventListener('pointermove', e => {
+    pointer.x = e.clientX / innerWidth * 2 - 1;
+    pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  }, { passive: true });
 
   /* Défilement : les couches s'écartent */
   let scrollP = 0;
@@ -161,7 +216,7 @@ function start() {
 
   const clock = new THREE.Clock();
   const v = new THREE.Vector3(), camPos = new THREE.Vector3();
-  let gap = 0.5, tilt = 0.32;
+  let gap = 0.5, tilt = 0.32, shown = false;
   const damp = THREE.MathUtils.damp;
 
   function place() {
@@ -199,7 +254,15 @@ function start() {
     orbit.rotation.y = -spin * 0.6 + (reduce ? 0 : t * 0.05);
     root.rotation.x = tilt * 0.35;
     root.position.y = reduce ? 0 : Math.sin(t * 1.1) * 0.08;
+    rig.rotation.y = damp(rig.rotation.y, pointer.x * 0.35, 4, dt);
+    rig.rotation.x = damp(rig.rotation.x, -pointer.y * 0.2, 4, dt);
+    for (const p of projects) {
+      p.glow = damp(p.glow, p === hovered ? 1 : 0, 10, dt);
+      p.m.material.emissive.setRGB(0.75 * p.glow, 0.07 * p.glow, 0.12 * p.glow);
+      p.m.scale.setScalar(1 + p.glow * 0.45);
+    }
     renderer.render(scene, camera);
+    if (!shown) { shown = true; requestAnimationFrame(() => stage.classList.add('is3d')); }
     root.updateMatrixWorld();
     place();
   }
