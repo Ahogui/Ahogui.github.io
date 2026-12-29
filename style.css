@@ -200,3 +200,10 @@ main > .mark{display:block;height:0;margin:0}
 .js .chips li{opacity:0;transform:translateY(12px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
 .js .rv.in .chips li,.js .others.in .chips li{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.js h2.rv,.js .rv .shot,.js .chips li{clip-path:none;opacity:1;transform:none;transition:none}}
+/* galerie à l'horizontale pendant qu'on descend */
+.hz .hz-pin{position:sticky;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);padding:8px 0 24px}
+.hz .hz-pin h3{width:min(1160px,calc(100% - 40px));margin-left:auto;margin-right:auto}
+.hz .gal{display:flex;gap:24px;width:max-content;padding:0 max(20px,calc((100vw - 1160px)/2));will-change:transform}
+.hz .gal-item{width:min(78vw,400px);flex:none}
+.hz-bar{height:3px;width:min(1160px,calc(100% - 40px));margin:18px auto 0;background:var(--line);border-radius:3px;overflow:hidden}
+.hz-bar i{display:block;height:100%;width:100%;background:#c1121f;transform-origin:left;transform:scaleX(var(--p,0))}

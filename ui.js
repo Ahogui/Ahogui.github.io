@@ -71,6 +71,53 @@
     dim();
   }
 
+  /* Galerie : les captures défilent à l'horizontale pendant qu'on descend */
+  const gallery = document.querySelector('.gallery');
+  const gal = gallery && gallery.querySelector('.gal');
+  if (gal && !reduce && CSS.supports('position', 'sticky')) {
+    const pin = document.createElement('div');
+    pin.className = 'hz-pin';
+    const bar = document.createElement('div');
+    bar.className = 'hz-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.append(document.createElement('i'));
+    while (gallery.firstChild) pin.append(gallery.firstChild);
+    pin.append(bar);
+    gallery.append(pin);
+    gallery.classList.add('hz');
+    gal.querySelectorAll('.gal-item').forEach(f => { f.style.transitionDelay = '0ms'; });
+    let T = 60, dist = 0;
+    const size = () => {
+      const H = innerHeight;
+      gal.style.transform = 'none';
+      dist = Math.max(0, gal.scrollWidth - pin.clientWidth);
+      const ph = pin.offsetHeight;
+      T = Math.max(60, Math.round((H + 60 - ph) / 2));
+      pin.style.top = T + 'px';
+      gallery.style.height = (ph + dist) + 'px';
+      move();
+    };
+    const move = () => {
+      const r = gallery.getBoundingClientRect();
+      const span = r.height - pin.offsetHeight;
+      const p = span > 0 ? Math.min(1, Math.max(0, (T - r.top) / span)) : 0;
+      gal.style.transform = 'translate3d(' + (-p * dist).toFixed(1) + 'px,0,0)';
+      bar.style.setProperty('--p', p.toFixed(3));
+    };
+    let tick = false;
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; move(); }); } }, { passive: true });
+    addEventListener('resize', size);
+    if ('ResizeObserver' in window) new ResizeObserver(size).observe(gal);
+    /* charger les captures avant qu'elles n'entrent par le côté */
+    if ('IntersectionObserver' in window) {
+      const pre = new IntersectionObserver(es => {
+        if (es.some(e => e.isIntersecting)) { gal.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); pre.disconnect(); }
+      }, { rootMargin: '100% 0px' });
+      pre.observe(gallery);
+    }
+    size();
+  }
+
   /* Position d'une section dans la page, sans tenir compte de l'empilement :
      un repère invisible est posé juste avant chaque section */
   const marks = new Map();
