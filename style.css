@@ -29,7 +29,7 @@ section{padding:clamp(64px,9vw,120px) 0}
 .lead{color:var(--muted);max-width:62ch;margin-top:16px}
 
 /* nav */
-header{position:sticky;top:0;z-index:5;background:rgba(11,15,23,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08);color:#eef1f6}
+header{position:sticky;top:0;z-index:50;background:rgba(11,15,23,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08);color:#eef1f6}
 header .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
 .brand{font-family:var(--head);font-weight:600;text-decoration:none;color:#fff;flex:none}
 .scroll{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
@@ -171,3 +171,29 @@ footer{background:var(--dark);color:#8a93a3;font-size:14px;padding:24px 0 40px;b
 .gal-item figcaption{font-size:15px;color:var(--muted);text-align:left;margin:0}
 .gal-item figcaption b{display:block;font-family:var(--head);font-size:18px;color:var(--ink);margin-bottom:2px}
 .gal-item:hover .shot img{transform:scale(1.03)}
+
+/* Sections empilées : chaque section glisse par-dessus la précédente */
+.stacked main > section{position:sticky}
+.stacked main > section:not(.hero):not(.band):not(.contact){background:var(--bg)}
+.stacked main > section:not(.hero){border-radius:28px 28px 0 0;margin-top:-28px;box-shadow:0 -22px 50px -28px rgba(10,20,40,.45)}
+.stacked main > section::before{content:"";position:absolute;inset:0;background:#0b0f17;opacity:var(--dim,0);pointer-events:none;border-radius:inherit;z-index:4}
+.stacked #competences{padding-top:clamp(64px,9vw,120px)!important}
+
+/* Rideau au clic du menu */
+.curtain{position:fixed;inset:0;z-index:60;background:#c1121f;color:#fff;display:grid;place-items:center;transform:translateY(101%);pointer-events:none;visibility:hidden}
+.curtain span{font-family:var(--head);font-weight:600;font-size:clamp(40px,8vw,104px);letter-spacing:-.03em;opacity:0;transform:translateY(24px);transition:opacity .35s var(--ease),transform .5s var(--ease)}
+.curtain.cover{visibility:visible;transform:translateY(0);transition:transform .5s cubic-bezier(.7,0,.25,1)}
+.curtain.cover span{opacity:1;transform:none;transition-delay:.15s}
+.curtain.leave{visibility:visible;transform:translateY(-101%);transition:transform .6s cubic-bezier(.7,0,.25,1)}
+.curtain.leave span{opacity:0;transform:translateY(-24px);transition-delay:0s}
+
+/* Mouvement sur toute la page */
+.js h2.rv{clip-path:inset(0 0 100% 0);transition:opacity .8s var(--ease),transform .8s var(--ease),clip-path .9s var(--ease)}
+.js h2.rv.in{clip-path:inset(0 0 -10% 0)}
+.js .rv .shot{clip-path:inset(100% 0 0 0);transition:clip-path .9s var(--ease) .15s}
+.js .rv.in .shot{clip-path:inset(0)}
+.js .step.rv{transform:translateX(-32px)}
+.js .step.rv.in{transform:none}
+.js .chips li{opacity:0;transform:translateY(12px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.js .rv.in .chips li,.js .others.in .chips li{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.js h2.rv,.js .rv .shot,.js .chips li{clip-path:none;opacity:1;transform:none;transition:none}}

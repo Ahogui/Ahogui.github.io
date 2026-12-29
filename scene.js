@@ -212,6 +212,7 @@ function start() {
   onScroll();
 
   let visible = true;
+  const next = hero.nextElementSibling;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(stage);
 
   const clock = new THREE.Clock();
@@ -242,7 +243,7 @@ function start() {
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
-    if (!visible) return;
+    if (!visible || (next && next.getBoundingClientRect().top < 64)) return;
     const t = clock.elapsedTime;
     if (!reduce && !drag) spinTarget += dt * 0.18;
     spin = damp(spin, spinTarget, 6, dt);
