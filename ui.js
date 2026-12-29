@@ -44,96 +44,9 @@
     else img.addEventListener('error', () => box.remove());
   }
 
-  /* Sections empilées */
-  const main = document.querySelector('main');
-  const secs = main ? [...main.querySelectorAll(':scope > section')] : [];
-  if (!reduce && secs.length > 1 && CSS.supports('position', 'sticky')) {
-    document.documentElement.classList.add('stacked');
-    secs.forEach((s, i) => { s.style.zIndex = i + 1; });
-    const tops = () => {
-      const H = innerHeight;
-      secs.forEach(s => { s.style.top = Math.min(60, H - s.offsetHeight) + 'px'; });
-    };
-    tops();
-    addEventListener('resize', tops);
-    if ('ResizeObserver' in window) new ResizeObserver(tops).observe(main);
-    let ticking = false;
-    const dim = () => {
-      ticking = false;
-      const H = innerHeight;
-      for (let i = 0; i < secs.length - 1; i++) {
-        const t = secs[i + 1].getBoundingClientRect().top;
-        const k = Math.min(1, Math.max(0, (H - t) / H));
-        secs[i].style.setProperty('--dim', (k * 0.4).toFixed(3));
-      }
-    };
-    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(dim); } }, { passive: true });
-    dim();
-  }
-
-  /* Galerie : les captures défilent à l'horizontale pendant qu'on descend */
-  const gallery = document.querySelector('.gallery');
-  const gal = gallery && gallery.querySelector('.gal');
-  if (gal && !reduce && CSS.supports('position', 'sticky')) {
-    const pin = document.createElement('div');
-    pin.className = 'hz-pin';
-    const bar = document.createElement('div');
-    bar.className = 'hz-bar';
-    bar.setAttribute('aria-hidden', 'true');
-    bar.append(document.createElement('i'));
-    while (gallery.firstChild) pin.append(gallery.firstChild);
-    pin.append(bar);
-    gallery.append(pin);
-    gallery.classList.add('hz');
-    gal.querySelectorAll('.gal-item').forEach(f => { f.style.transitionDelay = '0ms'; });
-    let T = 60, dist = 0;
-    const size = () => {
-      const H = innerHeight;
-      gal.style.transform = 'none';
-      dist = Math.max(0, gal.scrollWidth - pin.clientWidth);
-      const ph = pin.offsetHeight;
-      T = Math.max(60, Math.round((H + 60 - ph) / 2));
-      pin.style.top = T + 'px';
-      gallery.style.height = (ph + Math.round(dist * 0.65)) + 'px';
-      move();
-    };
-    const move = () => {
-      const r = gallery.getBoundingClientRect();
-      const span = r.height - pin.offsetHeight;
-      const p = span > 0 ? Math.min(1, Math.max(0, (T - r.top) / span)) : 0;
-      gal.style.transform = 'translate3d(' + (-p * dist).toFixed(1) + 'px,0,0)';
-      bar.style.setProperty('--p', p.toFixed(3));
-    };
-    let tick = false;
-    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; move(); }); } }, { passive: true });
-    addEventListener('resize', size);
-    if ('ResizeObserver' in window) new ResizeObserver(size).observe(gal);
-    /* charger les captures avant qu'elles n'entrent par le côté */
-    if ('IntersectionObserver' in window) {
-      const pre = new IntersectionObserver(es => {
-        if (es.some(e => e.isIntersecting)) { gal.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); pre.disconnect(); }
-      }, { rootMargin: '100% 0px' });
-      pre.observe(gallery);
-    }
-    size();
-  }
-
-  /* Position d'une section dans la page, sans tenir compte de l'empilement :
-     un repère invisible est posé juste avant chaque section */
-  const marks = new Map();
-  secs.forEach(sec => {
-    const m = document.createElement('i');
-    m.className = 'mark';
-    m.setAttribute('aria-hidden', 'true');
-    sec.before(m);
-    marks.set(sec, m);
-  });
-  const naturalTop = el => {
-    const m = marks.get(el);
-    if (m) return m.getBoundingClientRect().top + scrollY - (el === secs[0] ? 0 : 28);
-    return el.getBoundingClientRect().top + scrollY;
-  };
-  const want = el => el ? Math.max(0, naturalTop(el) - (el === secs[0] ? 0 : 60)) : 0;
+  /* Position d'une section, sous l'en-tête fixe */
+  const header = document.querySelector('header');
+  const want = el => el ? Math.max(0, el.getBoundingClientRect().top + scrollY - (header ? header.offsetHeight : 60)) : 0;
   let hold = null, holdUntil = 0;
   const go = (el, smooth) => {
     scrollTo({ top: want(el), behavior: smooth ? 'smooth' : 'instant' });
@@ -159,6 +72,8 @@
   const word = document.createElement('span');
   curtain.append(word);
   document.body.append(curtain);
+  /* l'image du rideau se charge en avance, pour être prête au premier clic */
+  addEventListener('load', () => { const im = new Image(); im.src = matchMedia('(min-width:900px)').matches ? 'images/rideau.webp' : 'images/rideau-s.webp'; });
   let busy = false;
   for (const a of document.querySelectorAll('a[href^="#"]')) {
     a.addEventListener('click', e => {

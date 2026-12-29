@@ -172,18 +172,8 @@ footer{background:var(--dark);color:#8a93a3;font-size:14px;padding:24px 0 40px;b
 .gal-item figcaption b{display:block;font-family:var(--head);font-size:18px;color:var(--ink);margin-bottom:2px}
 .gal-item:hover .shot img{transform:scale(1.03)}
 
-/* Sections empilées : chaque section glisse par-dessus la précédente */
-.stacked,.stacked body{overflow-anchor:none}
-.stacked main > section{position:sticky}
-.stacked main > section:not(.hero):not(.band):not(.contact){background:var(--bg)}
-.stacked main > section:not(.hero){border-radius:28px 28px 0 0;margin-top:-28px;box-shadow:0 -22px 50px -28px rgba(10,20,40,.45)}
-.stacked main > section::before{content:"";position:absolute;inset:0;background:#0b0f17;opacity:var(--dim,0);pointer-events:none;border-radius:inherit;z-index:4}
-.stacked #competences{padding-top:clamp(64px,9vw,120px)!important}
-
-main > .mark{display:block;height:0;margin:0}
-
 /* Rideau au clic du menu */
-.curtain{position:fixed;inset:0;z-index:60;background:#c1121f;color:#fff;display:grid;place-items:center;transform:translateY(101%);pointer-events:none;visibility:hidden}
+.curtain{position:fixed;inset:0;z-index:60;background:#0b0f17 url(images/rideau-s.webp) center/cover no-repeat;color:#fff;display:grid;place-items:center;transform:translateY(101%);pointer-events:none;visibility:hidden}
 .curtain span{font-family:var(--head);font-weight:600;font-size:clamp(40px,8vw,104px);letter-spacing:-.03em;opacity:0;transform:translateY(24px);transition:opacity .35s var(--ease),transform .5s var(--ease)}
 .curtain.cover{visibility:visible;transform:translateY(0);transition:transform .5s cubic-bezier(.7,0,.25,1)}
 .curtain.cover span{opacity:1;transform:none;transition-delay:.15s}
@@ -200,10 +190,7 @@ main > .mark{display:block;height:0;margin:0}
 .js .chips li{opacity:0;transform:translateY(12px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
 .js .rv.in .chips li,.js .others.in .chips li{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.js h2.rv,.js .rv .shot,.js .chips li{clip-path:none;opacity:1;transform:none;transition:none}}
-/* galerie à l'horizontale pendant qu'on descend */
-.hz .hz-pin{position:sticky;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);padding:8px 0 24px}
-.hz .hz-pin h3{width:min(1160px,calc(100% - 40px));margin-left:auto;margin-right:auto}
-.hz .gal{display:flex;gap:24px;width:max-content;padding:0 max(20px,calc((100vw - 1160px)/2));will-change:transform}
-.hz .gal-item{width:min(78vw,400px);flex:none}
-.hz-bar{height:3px;width:min(1160px,calc(100% - 40px));margin:18px auto 0;background:var(--line);border-radius:3px;overflow:hidden}
-.hz-bar i{display:block;height:100%;width:100%;background:#c1121f;transform-origin:left;transform:scaleX(var(--p,0))}
+@media(min-width:900px){.curtain{background-image:url(images/rideau.webp)}}
+.curtain::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:#c1121f}
+.curtain span{position:relative;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.curtain span::after{content:"";display:block;width:64px;height:4px;margin:18px auto 0;background:#c1121f;border-radius:2px}
