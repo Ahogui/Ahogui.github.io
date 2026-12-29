@@ -173,6 +173,7 @@ footer{background:var(--dark);color:#8a93a3;font-size:14px;padding:24px 0 40px;b
 .gal-item:hover .shot img{transform:scale(1.03)}
 
 /* Sections empilées : chaque section glisse par-dessus la précédente */
+.stacked,.stacked body{overflow-anchor:none}
 .stacked main > section{position:sticky}
 .stacked main > section:not(.hero):not(.band):not(.contact){background:var(--bg)}
 .stacked main > section:not(.hero){border-radius:28px 28px 0 0;margin-top:-28px;box-shadow:0 -22px 50px -28px rgba(10,20,40,.45)}
