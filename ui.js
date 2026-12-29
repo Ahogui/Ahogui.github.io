@@ -94,7 +94,7 @@
       const ph = pin.offsetHeight;
       T = Math.max(60, Math.round((H + 60 - ph) / 2));
       pin.style.top = T + 'px';
-      gallery.style.height = (ph + dist) + 'px';
+      gallery.style.height = (ph + Math.round(dist * 0.65)) + 'px';
       move();
     };
     const move = () => {
