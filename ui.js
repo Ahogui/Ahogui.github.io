@@ -86,10 +86,24 @@
     if (m) return m.getBoundingClientRect().top + scrollY - (el === secs[0] ? 0 : 28);
     return el.getBoundingClientRect().top + scrollY;
   };
+  const want = el => el ? Math.max(0, naturalTop(el) - (el === secs[0] ? 0 : 60)) : 0;
+  let hold = null, holdUntil = 0;
   const go = (el, smooth) => {
-    const y = el ? Math.max(0, naturalTop(el) - (el === secs[0] ? 0 : 60)) : 0;
-    scrollTo({ top: y, behavior: smooth ? 'smooth' : 'instant' });
+    scrollTo({ top: want(el), behavior: smooth ? 'smooth' : 'instant' });
+    /* la page peut encore bouger un instant (images, polices) : on garde la cible en place 1,5 s */
+    hold = el; holdUntil = performance.now() + 1500;
+    const keep = () => {
+      if (hold !== el || performance.now() > holdUntil) return;
+      const y = want(el);
+      if (Math.abs(y - scrollY) > 2) scrollTo({ top: y, behavior: 'instant' });
+      requestAnimationFrame(keep);
+    };
+    requestAnimationFrame(keep);
   };
+  const release = () => { hold = null; };
+  addEventListener('wheel', release, { passive: true });
+  addEventListener('touchstart', release, { passive: true });
+  addEventListener('keydown', release);
 
   /* Rideau au clic du menu */
   const curtain = document.createElement('div');
@@ -116,13 +130,7 @@
       curtain.classList.add('cover');
       setTimeout(() => {
         go(el, false);
-        if (/[?&]debug\b/.test(location.search)) {
-          const d = document.getElementById('dbg') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'dbg' }));
-          d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:6px;margin:0';
-          setTimeout(() => {
-            d.textContent = 'want ' + Math.round(naturalTop(el) - 60) + ' got ' + Math.round(scrollY) + ' secTop ' + Math.round(el.getBoundingClientRect().top) + ' stickyTop ' + el.style.top + ' H ' + innerHeight + ' h ' + el.offsetHeight + ' mark ' + Math.round(marks.get(el).getBoundingClientRect().top);
-          }, 1500);
-        }
+
         if (el) { const f = el.querySelector('h2'); if (f) f.setAttribute('tabindex', '-1'), f.focus({ preventScroll: true }); }
         setTimeout(() => {
           curtain.classList.add('leave');
