@@ -194,11 +194,3 @@ footer{background:var(--dark);color:#8a93a3;font-size:14px;padding:24px 0 40px;b
 .curtain::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:#c1121f}
 .curtain span{position:relative;text-shadow:0 4px 30px rgba(0,0,0,.6)}
 .curtain span::after{content:"";display:block;width:64px;height:4px;margin:18px auto 0;background:#c1121f;border-radius:2px}
-/* Bandeau défilant des technologies */
-.ticker{background:#c1121f;color:#fff;overflow:hidden;padding:16px 0;border-block:1px solid rgba(255,255,255,.12)}
-.ticker-track{display:flex;width:max-content;margin:0;padding:0;list-style:none;animation:ticker 40s linear infinite}
-.ticker li{font-family:var(--head);font-weight:600;font-size:clamp(17px,2.2vw,24px);letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:center}
-.ticker li::after{content:"";width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);margin:0 clamp(18px,2.6vw,32px)}
-.ticker:hover .ticker-track{animation-play-state:paused}
-@keyframes ticker{to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center;row-gap:8px}.ticker li:nth-child(n+19){display:none}}
